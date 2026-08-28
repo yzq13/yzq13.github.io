@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>YZQ</title>
+  <style>
+    :root {
+      --bg0: #0b1220;
+      --bg1: #132038;
+      --ink: #e8eef8;
+      --muted: #9aadc8;
+      --accent: #3db8a0;
+      --accent2: #5c8dff;
+      --card: rgba(255, 255, 255, 0.07);
+      --line: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(160deg, var(--bg0), var(--bg1));
+      display: grid;
+      place-items: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 桌面增强背景；弱机 / 手机用纯色渐变即可 */
+    html:not(.lite) body {
+      background:
+        radial-gradient(900px 480px at 12% -8%, #1a3a5c 0%, transparent 55%),
+        radial-gradient(700px 420px at 100% 0%, #163d36 0%, transparent 50%),
+        linear-gradient(160deg, var(--bg0), var(--bg1));
+    }
+
+    .stage {
+      display: none;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    html:not(.lite) .stage { display: block; }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: none;
+    }
+    .blob.a {
+      width: 120px; height: 120px; left: 8%; top: 18%;
+      background: radial-gradient(circle at 30% 30%, rgba(61,184,160,0.45), transparent 70%);
+    }
+    .blob.b {
+      width: 88px; height: 88px; right: 12%; top: 28%;
+      background: radial-gradient(circle at 30% 30%, rgba(92,141,255,0.4), transparent 70%);
+    }
+    .blob.c {
+      width: 64px; height: 64px; left: 18%; bottom: 16%;
+      background: radial-gradient(circle at 30% 30%, rgba(232,238,248,0.22), transparent 70%);
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: min(420px, 100%);
+      text-align: center;
+    }
+
+    .brand {
+      font-size: clamp(2.6rem, 14vw, 4rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      margin: 0 0 8px;
+      line-height: 1;
+      display: inline-block;
+      background: linear-gradient(120deg, #fff 20%, var(--accent) 70%, var(--accent2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    html:not(.lite) .brand {
+      cursor: grab;
+      touch-action: none;
+      transition: letter-spacing 0.25s ease, transform 0.2s ease;
+    }
+    html:not(.lite) .brand:hover {
+      letter-spacing: 0.12em;
+      transform: scale(1.03);
+    }
+
+    .tag {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    html:not(.lite) .panel {
+      backdrop-filter: blur(8px);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    html:not(.lite) .wrap:hover .panel {
+      border-color: rgba(61, 184, 160, 0.35);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+    }
+
+    .update-box {
+      display: none;
+      text-align: left;
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(61, 184, 160, 0.1);
+      border: 1px solid rgba(61, 184, 160, 0.25);
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #d7ebe6;
+    }
+    .update-box.show { display: block; }
+    .update-box strong { color: #fff; }
+    .update-box .desc {
+      margin-top: 4px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 0 0 10px;
+      font: inherit;
+      font-weight: 700;
+      font-size: 1.02rem;
+      text-decoration: none;
+      text-align: center;
+      cursor: pointer;
+      color: #061018;
+      background: linear-gradient(135deg, var(--accent), #2f9f8c);
+      touch-action: manipulation;
+    }
+    .btn:active { opacity: 0.9; transform: scale(0.985); }
+    html:not(.lite) .btn {
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 8px 18px rgba(61, 184, 160, 0.18);
+    }
+    html:not(.lite) .btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .btn.secondary {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .btn .sub {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+
+    .hint {
+      margin: 12px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.5;
+      word-break: break-all;
+    }
+    .hint code {
+      color: #c9d7ef;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.75rem;
+    }
+    .status {
+      margin-top: 8px;
+      min-height: 1.2em;
+      font-size: 0.78rem;
+      color: #8eb9a8;
+    }
+    .status.err { color: #ff9b8a; }
+    .tip {
+      margin-top: 12px;
+      font-size: 0.75rem;
+      color: rgba(154, 173, 200, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" aria-hidden="true">
+    <div class="blob a" data-drag></div>
+    <div class="blob b" data-drag></div>
+    <div class="blob c" data-drag></div>
+  </div>
+
+  <main class="wrap">
+    <h1 class="brand" id="brand" data-drag>YZQ</h1>
+    <p class="tag">短链入口 · 手机 / 电脑都能用</p>
+
+    <div class="panel">
+      <div class="update-box" id="updateBox">
+        <strong id="updateTitle">最新版本</strong>
+        <div class="desc" id="updateDesc"></div>
+      </div>
+
+      <a class="btn" id="openChat" href="#">打开网页聊天</a>
+      <a class="btn secondary" id="downloadApp" href="#">
+        下载 Android 安装包
+        <span class="sub" id="downloadSub">正在同步后台推荐更新…</span>
+      </a>
+
+      <p class="hint">
+        服务器：<br />
+        <code id="serverShow"></code>
+      </p>
+      <p class="status" id="status"></p>
+    </div>
+    <p class="tip" id="tip">安装包地址与管理后台「版本更新」同步</p>
+  </main>
+
+  <script>
+    // ===== 改这里：你的内网穿透地址（不要末尾斜杠）=====
+    const SERVER = 'http://rfti6t.cat.8okm.com:22956';
+    // ===============================================
+
+    const DEFAULT_APK = SERVER + '/download/android';
+    const CHAT_URL = SERVER + '/';
+
+    const el = {
+      serverShow: document.getElementById('serverShow'),
+      openChat: document.getElementById('openChat'),
+      downloadApp: document.getElementById('downloadApp'),
+      downloadSub: document.getElementById('downloadSub'),
+      updateBox: document.getElementById('updateBox'),
+      updateTitle: document.getElementById('updateTitle'),
+      updateDesc: document.getElementById('updateDesc'),
+      status: document.getElementById('status'),
+      tip: document.getElementById('tip'),
+    };
+
+    el.serverShow.textContent = SERVER;
+    el.openChat.href = CHAT_URL;
+    el.downloadApp.href = DEFAULT_APK;
+
+    // —— 弱机 / 手机：关掉物理与重特效 ——
+    function isLiteDevice() {
+      const saveData = navigator.connection && navigator.connection.saveData;
+      const lowMem = navigator.deviceMemory && navigator.deviceMemory <= 2;
+      const cores = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
+      const coarse = window.matchMedia('(pointer: coarse)').matches;
+      const narrow = window.matchMedia('(max-width: 720px)').matches;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return !!(saveData || lowMem || reduce || (coarse && narrow) || (coarse && cores));
+    }
+    const LITE = isLiteDevice();
+    if (LITE) document.documentElement.classList.add('lite');
+    else document.documentElement.classList.remove('lite');
+
+    // 即时跳转（手机上比 window.open 更稳）
+    function go(url, { newTab } = {}) {
+      if (!url) return;
+      if (newTab && !LITE) {
+        window.open(url, '_blank', 'noopener');
+      } else {
+        window.location.href = url;
+      }
+    }
+
+    el.openChat.addEventListener('click', (e) => {
+      e.preventDefault();
+      go(CHAT_URL);
+    });
+
+    let apkUrl = DEFAULT_APK;
+    el.downloadApp.addEventListener('click', (e) => {
+      e.preventDefault();
+      go(apkUrl);
+    });
+
+    function setStatus(text, isErr) {
+      el.status.textContent = text || '';
+      el.status.className = 'status' + (isErr ? ' err' : '');
+    }
+
+    function applyUpdate(latest) {
+      if (!latest) {
+        apkUrl = DEFAULT_APK;
+        el.downloadApp.href = apkUrl;
+        el.downloadSub.textContent = '使用服务器默认安装包';
+        return;
+      }
+
+      const remote = (latest.downloadUrl || '').trim();
+      // 后台填了下载链接就用后台的；没填则用本机 /download/android（与 release 目录同步）
+      apkUrl = remote || DEFAULT_APK;
+      el.downloadApp.href = apkUrl;
+
+      const ver = latest.version ? ('v' + latest.version) : '';
+      el.downloadSub.textContent = ver
+        ? ('后台推荐 ' + ver + (remote ? '' : ' · 默认下载通道'))
+        : (remote ? '已同步后台下载链接' : '默认下载通道');
+
+      el.updateTitle.textContent = [ver, latest.title].filter(Boolean).join(' · ') || '最新版本';
+      el.updateDesc.textContent = latest.description || '';
+      el.updateBox.classList.add('show');
+
+      if (latest.forceUpdate) {
+        el.downloadApp.classList.remove('secondary');
+        el.downloadSub.textContent += ' · 建议尽快更新';
+      }
+    }
+
+    // 拉取管理后台发布的最新更新
+    async function syncUpdates() {
+      setStatus('正在同步后台更新…');
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), LITE ? 8000 : 10000);
+      try {
+        const res = await fetch(SERVER + '/api/updates', {
+          method: 'GET',
+          signal: ctrl.signal,
+          cache: 'no-store',
+        });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const list = Array.isArray(data.updates) ? data.updates : [];
+        // 接口已按时间倒序；取第一条为推荐更新
+        const latest = list[0] || null;
+        applyUpdate(latest);
+        setStatus(latest ? '已同步后台推荐更新' : '后台暂无发布更新，使用默认安装包');
+      } catch (e) {
+        clearTimeout(timer);
+        applyUpdate(null);
+        setStatus(
+          '暂时连不上服务器，已使用默认下载地址。请确认穿透与后台已开启。',
+          true
+        );
+      }
+    }
+
+    syncUpdates();
+
+    // —— 仅非 lite：轻量拖拽（标题/光斑）——
+    if (!LITE && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const bodies = [];
+      function attachDrag(node, spring, damp) {
+        const b = {
+          el: node, x: 0, y: 0, vx: 0, vy: 0,
+          spring, damp, dragging: false, pid: null,
+          gx: 0, gy: 0, lx: 0, ly: 0, lt: 0,
+        };
+        bodies.push(b);
+        node.addEventListener('pointerdown', (e) => {
+          if (e.button) return;
+          b.dragging = true;
+          b.pid = e.pointerId;
+          node.setPointerCapture(e.pointerId);
+          b.gx = e.clientX - b.x;
+          b.gy = e.clientY - b.y;
+          b.vx = 0; b.vy = 0;
+          b.lx = e.clientX; b.ly = e.clientY; b.lt = performance.now();
+        });
+        node.addEventListener('pointermove', (e) => {
+          if (!b.dragging || e.pointerId !== b.pid) return;
+          const now = performance.now();
+          const dt = Math.max(12, now - b.lt);
+          b.vx = ((e.clientX - b.lx) / dt) * 16;
+          b.vy = ((e.clientY - b.ly) / dt) * 16;
+          b.x = e.clientX - b.gx;
+          b.y = e.clientY - b.gy;
+          b.lx = e.clientX; b.ly = e.clientY; b.lt = now;
+        });
+        const end = (e) => {
+          if (!b.dragging || e.pointerId !== b.pid) return;
+          b.dragging = false;
+          b.pid = null;
+          b.vx *= 1.2; b.vy *= 1.2;
+        };
+        node.addEventListener('pointerup', end);
+        node.addEventListener('pointercancel', end);
+      }
+
+      document.querySelectorAll('[data-drag]').forEach((node, i) => {
+        attachDrag(node, node.id === 'brand' ? 0.1 : 0.05 + i * 0.01, 0.86);
+      });
+
+      (function loop() {
+        for (const b of bodies) {
+          if (!b.dragging) {
+            b.vx += -b.x * b.spring;
+            b.vy += -b.y * b.spring;
+            b.vx *= b.damp;
+            b.vy *= b.damp;
+            b.x += b.vx;
+            b.y += b.vy;
+          }
+          b.el.style.transform = 'translate(' + b.x.toFixed(1) + 'px,' + b.y.toFixed(1) + 'px)';
+        }
+        requestAnimationFrame(loop);
+      })();
+    } else {
+      el.tip.textContent = '安装包与后台「版本更新」同步 · 已为手机开启轻量模式';
+    }
+  </script>
+</body>
+</html>
